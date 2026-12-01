@@ -128,10 +128,10 @@ public class HologramManagerImpl implements HologramManager {
         if (driver == null) return;
 
         CaseLocation location = block.clone();
-        created.put(location, driver);
         execute(location, () -> {
             try {
                 driver.forceCreate(location, hologram);
+                created.put(location, driver);
             } catch (Exception e) {
                 api.getPlatform().getLogger().log(Level.WARNING, "Error with creating hologram: ", e);
             }
