@@ -194,7 +194,7 @@ public class AnimationManagerImpl implements AnimationManager {
         return animationCompletion;
     }
 
-    private boolean reserve(CaseLocation block, ActiveCase activeCase) {
+    boolean reserve(CaseLocation block, ActiveCase activeCase) {
         boolean[] reserved = new boolean[1];
         activeCasesByBlock.compute(block, (key, uuids) -> {
             if (uuids != null && uuids.stream().map(activeCases::get).anyMatch(active -> active != null && active.locked()))
@@ -209,7 +209,7 @@ public class AnimationManagerImpl implements AnimationManager {
         return reserved[0];
     }
 
-    private void release(CaseLocation block, UUID uuid) {
+    void release(CaseLocation block, UUID uuid) {
         activeCases.remove(uuid);
         activeCasesByBlock.computeIfPresent(block, (key, uuids) -> {
             List<UUID> updated = new ArrayList<>(uuids);
