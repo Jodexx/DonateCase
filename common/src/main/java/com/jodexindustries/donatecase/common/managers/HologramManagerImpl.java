@@ -22,7 +22,7 @@ import java.util.logging.Level;
 
 public class HologramManagerImpl implements HologramManager {
 
-    private HologramDriver driver;
+    private volatile HologramDriver driver;
     private boolean driversChecked = false;
 
     private final Map<@NotNull String, @NotNull HologramDriver> drivers = new ConcurrentHashMap<>();
@@ -121,20 +121,33 @@ public class HologramManagerImpl implements HologramManager {
 
     @Override
     public void forceCreate(@NotNull CaseLocation block, CaseSettings.@NotNull Hologram hologram) {
-        try {
-            if (driver != null) driver.forceCreate(block, hologram);
-        } catch (Exception e) {
-            api.getPlatform().getLogger().log(Level.WARNING, "Error with creating hologram: ", e);
-        }
+        HologramDriver driver = this.driver;
+        execute(() -> {
+            try {
+                if (driver != null) driver.forceCreate(block, hologram);
+            } catch (Exception e) {
+                api.getPlatform().getLogger().log(Level.WARNING, "Error with creating hologram: ", e);
+            }
+        });
     }
 
     @Override
     public void remove(@NotNull CaseLocation block) {
-        if (driver != null) driver.remove(block);
+        HologramDriver driver = this.driver;
+        execute(() -> {
+            if (driver != null) driver.remove(block);
+        });
     }
 
     @Override
     public void remove() {
-        if (driver != null) driver.remove();
+        HologramDriver driver = this.driver;
+        execute(() -> {
+            if (driver != null) driver.remove();
+        });
+    }
+
+    private void execute(Runnable task) {
+        api.getPlatform().getScheduler().execute(api.getPlatform(), task);
     }
 }
