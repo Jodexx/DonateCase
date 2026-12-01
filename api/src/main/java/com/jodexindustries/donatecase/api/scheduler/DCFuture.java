@@ -78,6 +78,19 @@ public class DCFuture <T> extends CompletableFuture<T> {
         return this;
     }
 
+    /**
+     * Performs the action with the result on the thread that owns the given context.
+     *
+     * @param context the context of the action, see {@link Scheduler#context(Object)}
+     * @param action  the action to perform
+     * @return this future
+     * @since 2.1.1.1
+     */
+    public DCFuture<T> thenAcceptSync(@NotNull Object context, Consumer<? super T> action) {
+        super.thenAccept(result -> SCHEDULER.get().context(context).run(PLATFORM.get(), () -> action.accept(result)));
+        return this;
+    }
+
     public DCFuture<T> thenAcceptSync(Consumer<? super T> action, long delay) {
         super.thenAccept(result -> SCHEDULER.get().run(PLATFORM.get(), () -> action.accept(result), delay));
         return this;
