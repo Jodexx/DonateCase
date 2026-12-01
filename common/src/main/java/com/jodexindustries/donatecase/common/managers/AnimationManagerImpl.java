@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.common.managers;
 
+import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.ActiveCase;
 import com.jodexindustries.donatecase.api.data.casedata.CaseData;
 import com.jodexindustries.donatecase.api.data.casedata.GiveType;
@@ -176,6 +177,7 @@ public class AnimationManagerImpl implements AnimationManager {
                     api.getEventBus().post(new AnimationStartEvent(activeCase));
                 } catch (Throwable t) {
                     backend.getLogger().log(Level.WARNING, "Error with starting animation " + animation, t);
+                    removeArmorStands(uuid);
                     release(temp, uuid);
                     animationCompletion.complete(null);
                 }
@@ -212,6 +214,23 @@ public class AnimationManagerImpl implements AnimationManager {
             updated.remove(uuid);
             return updated.isEmpty() ? null : updated;
         });
+    }
+
+    private void removeArmorStands(UUID animationId) {
+        List<ArmorStandCreator> stands = new ArrayList<>();
+        synchronized (ArmorStandCreator.armorStands) {
+            for (ArmorStandCreator creator : ArmorStandCreator.armorStands.values()) {
+                if (animationId.equals(creator.getAnimationId())) stands.add(creator);
+            }
+        }
+
+        for (ArmorStandCreator stand : stands) {
+            try {
+                stand.remove();
+            } catch (Throwable t) {
+                backend.getLogger().log(Level.WARNING, "Error with removing armor stand of animation " + animationId, t);
+            }
+        }
     }
 
     @Override
