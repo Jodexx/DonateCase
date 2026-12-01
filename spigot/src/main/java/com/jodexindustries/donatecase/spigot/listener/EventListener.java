@@ -86,7 +86,10 @@ public class EventListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void PlayerInteractEntity(PlayerInteractAtEntityEvent e) {
-        ArmorStandCreator creator = ArmorStandCreator.armorStands.get(e.getRightClicked().getEntityId());
+        ArmorStandCreator creator;
+        synchronized (ArmorStandCreator.armorStands) {
+            creator = ArmorStandCreator.armorStands.get(e.getRightClicked().getEntityId());
+        }
         if (creator == null) return;
 
         e.setCancelled(true);

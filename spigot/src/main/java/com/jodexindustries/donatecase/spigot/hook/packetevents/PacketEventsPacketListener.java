@@ -26,7 +26,10 @@ public class PacketEventsPacketListener implements PacketListener {
 
         int entityId = packet.getEntityId();
 
-        ArmorStandCreator creator = ArmorStandCreator.armorStands.get(entityId);
+        ArmorStandCreator creator;
+        synchronized (ArmorStandCreator.armorStands) {
+            creator = ArmorStandCreator.armorStands.get(entityId);
+        }
         if (creator == null) return;
 
         Player player = Bukkit.getPlayer(user.getUUID());
