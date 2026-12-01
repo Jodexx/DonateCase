@@ -188,7 +188,10 @@ public class WheelAnimation extends BukkitJavaAnimation {
         as.setVisible(false);
         as.setGravity(false);
         if (settings.armorStandEulerAngle != null) as.setAngle(settings.armorStandEulerAngle);
-        AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), as::setCustomName);
+        AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), name -> {
+            as.setCustomName(name);
+            as.updateMeta();
+        });
         as.setCustomNameVisible(item.material().displayName() != null && !item.material().displayName().isEmpty());
         as.spawn();
 

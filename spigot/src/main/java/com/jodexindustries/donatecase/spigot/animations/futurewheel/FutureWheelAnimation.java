@@ -205,7 +205,10 @@ public class FutureWheelAnimation extends BukkitJavaAnimation {
             creator.setCustomNameVisible(false);
 
             if (hologram)
-                AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), creator::setCustomName);
+                AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), name -> {
+                    creator.setCustomName(name);
+                    creator.updateMeta();
+                });
             creator.setSmall(true);
             creator.spawn();
             creator.updateMeta();
