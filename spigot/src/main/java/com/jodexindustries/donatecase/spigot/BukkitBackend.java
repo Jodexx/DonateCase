@@ -39,6 +39,7 @@ import com.jodexindustries.donatecase.spigot.tools.ToolsImpl;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Server;
 import org.bukkit.Sound;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.ArmorStand;
@@ -75,6 +76,8 @@ public class BukkitBackend extends BackendPlatform {
         this.plugin = plugin;
         this.api = new DonateCase(this);
         if (FOLIA) {
+            if (!isFoliaSupported()) throw new UnsupportedOperationException(
+                    "This Folia version is not supported, DonateCase requires Folia 1.21.4 or newer");
             this.scheduler = new FoliaScheduler(plugin);
             this.teleporter = FoliaEntities::teleport;
         } else {
@@ -383,6 +386,15 @@ public class BukkitBackend extends BackendPlatform {
             Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
             return true;
         } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
+    private static boolean isFoliaSupported() {
+        try {
+            Server.class.getMethod("isGlobalTickThread");
+            return true;
+        } catch (NoSuchMethodException e) {
             return false;
         }
     }
