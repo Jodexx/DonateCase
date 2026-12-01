@@ -7,6 +7,7 @@ import com.jodexindustries.donatecase.api.data.action.CaseAction;
 import com.jodexindustries.donatecase.api.manager.ActionManager;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
 import com.jodexindustries.donatecase.api.platform.Platform;
+import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.api.tools.DCTools;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -103,7 +104,8 @@ public class ActionManagerImpl implements ActionManager {
         Optional<CaseAction> caseAction = get(temp.get());
         if(!caseAction.isPresent()) return;
 
-        platform.getScheduler().run(platform, () -> {
+        Scheduler scheduler = player == null ? platform.getScheduler() : platform.getScheduler().context(player);
+        scheduler.run(platform, () -> {
             try {
                 caseAction.get().execute(player, context);
             } catch (ActionException e) {

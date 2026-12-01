@@ -56,10 +56,12 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
         this.inventory = platform.getTools().createInventory(this, temporary.size(),
                 DCTools.rc(setPlaceholders(temporary.title())));
 
-        load().thenAcceptSync((loaded) -> {
+        DCFuture<Void> loading = load();
+        loading.thenAccept(loaded -> platform.getScheduler().context(player).run(platform, () -> {
             player.openInventory(inventory.getHandle());
             startUpdateTask();
-        }).exceptionally(ex -> {
+        }));
+        loading.exceptionally(ex -> {
             platform.getLogger().log(Level.WARNING, "GUI loading failed: " + ex.getMessage());
             player.sendMessage(DCTools.rc("&cFailed to load the GUI. Please try again later."));
             return null;
@@ -102,7 +104,7 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
             }
 
             // All items processed — set them on the main thread to avoid async inventory issues
-            platform.getScheduler().run(platform, () -> {
+            platform.getScheduler().context(player).run(platform, () -> {
                 for (CaseMenu.Item item : processed) {
                     for (Integer slot : item.slots()) {
                         inventory.setItem(slot, item.material().itemStack());

@@ -11,6 +11,7 @@ import com.jodexindustries.donatecase.api.event.player.GuiClickEvent;
 import com.jodexindustries.donatecase.api.event.player.OpenCaseEvent;
 import com.jodexindustries.donatecase.api.event.player.PreOpenCaseEvent;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
+import com.jodexindustries.donatecase.api.platform.Platform;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
 import org.jetbrains.annotations.NotNull;
 
@@ -47,7 +48,8 @@ public class OPENItemClickHandlerImpl implements TypedItemClickHandler {
 
         if (event.cancelled()) return;
 
-        checkKeys(event).thenAcceptSync(hasKeys -> {
+        Platform platform = DCAPI.getInstance().getPlatform();
+        checkKeys(event).thenAccept(hasKeys -> platform.getScheduler().context(player).run(platform, () -> {
             if (hasKeys) {
                 OpenCaseEvent openEvent = new OpenCaseEvent(player, definition, location);
                 DCAPI.getInstance().getEventBus().post(openEvent);
@@ -57,7 +59,7 @@ public class OPENItemClickHandlerImpl implements TypedItemClickHandler {
             } else {
                 DCAPI.getInstance().getActionManager().execute(player, definition.settings().noKeyActions());
             }
-        });
+        }));
     }
 
     public static void executeOpenWithoutEvent(DCPlayer player, CaseLocation location, CaseDefinition definition, boolean ignoreKeys) {
