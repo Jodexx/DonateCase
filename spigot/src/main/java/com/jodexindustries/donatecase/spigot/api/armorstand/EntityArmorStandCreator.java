@@ -9,6 +9,7 @@ import com.jodexindustries.donatecase.spigot.tools.BukkitUtils;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
@@ -16,25 +17,45 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class EntityArmorStandCreator implements ArmorStandCreator {
 
     private final UUID animationId;
     private final ArmorStand entity;
+    private final BiConsumer<Entity, Location> teleporter;
+    private final UUID uniqueId;
+    private final int entityId;
 
     public EntityArmorStandCreator(UUID animationId, Location location) {
+        this(animationId, location, Entity::teleport);
+    }
+
+    public EntityArmorStandCreator(UUID animationId, Location location, BiConsumer<Entity, Location> teleporter) {
         this.animationId = animationId;
+        this.teleporter = teleporter;
         World world = location.getWorld();
         if (world == null) {
             entity = null;
+            uniqueId = null;
+            entityId = -1;
             return;
         }
         entity = world.spawn(location, ArmorStand.class);
+        entity.setPersistent(false);
         entity.setMetadata("case",
                 new FixedMetadataValue(BukkitUtils.getDonateCase(), "case")
         );
+        uniqueId = entity.getUniqueId();
+        entityId = entity.getEntityId();
 
-        ArmorStandCreator.armorStands.put(entity.getEntityId(), this);
+        synchronized (ArmorStandCreator.armorStands) {
+            ArmorStandCreator.armorStands.put(entityId, this);
+        }
+    }
+
+    public ArmorStand getEntity() {
+        return entity;
     }
 
     @Override
@@ -96,7 +117,7 @@ public class EntityArmorStandCreator implements ArmorStandCreator {
 
     @Override
     public void teleport(CaseLocation location) {
-        entity.teleport(BukkitUtils.toBukkit(location));
+        teleporter.accept(entity, BukkitUtils.toBukkit(location));
     }
 
     @Override
@@ -139,7 +160,7 @@ public class EntityArmorStandCreator implements ArmorStandCreator {
 
     @Override
     public @NotNull UUID getUniqueId() {
-        return entity.getUniqueId();
+        return uniqueId;
     }
 
     @Override
@@ -149,7 +170,7 @@ public class EntityArmorStandCreator implements ArmorStandCreator {
 
     @Override
     public int getEntityId() {
-        return entity.getEntityId();
+        return entityId;
     }
 
     @Override
@@ -159,7 +180,9 @@ public class EntityArmorStandCreator implements ArmorStandCreator {
 
     @Override
     public void remove() {
-        ArmorStandCreator.armorStands.remove(entity.getEntityId());
+        synchronized (ArmorStandCreator.armorStands) {
+            ArmorStandCreator.armorStands.remove(entityId);
+        }
         entity.remove();
     }
 }

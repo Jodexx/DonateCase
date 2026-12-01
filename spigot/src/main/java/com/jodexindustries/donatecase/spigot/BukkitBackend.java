@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot;
 
+import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.animation.CaseAnimation;
 import com.jodexindustries.donatecase.api.data.casedata.MetaUpdater;
 import com.jodexindustries.donatecase.api.data.material.CaseMaterial;
@@ -9,6 +10,7 @@ import com.jodexindustries.donatecase.api.manager.AnimationManager;
 import com.jodexindustries.donatecase.api.manager.MaterialManager;
 import com.jodexindustries.donatecase.api.platform.DCOfflinePlayer;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
+import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.api.tools.DCTools;
 import com.jodexindustries.donatecase.api.tools.PAPI;
 import com.jodexindustries.donatecase.common.DonateCase;
@@ -21,7 +23,10 @@ import com.jodexindustries.donatecase.spigot.animations.select.SelectAnimation;
 import com.jodexindustries.donatecase.spigot.animations.select.SelectAnimationListener;
 import com.jodexindustries.donatecase.spigot.animations.shape.ShapeAnimation;
 import com.jodexindustries.donatecase.spigot.animations.wheel.WheelAnimation;
+import com.jodexindustries.donatecase.spigot.api.armorstand.EntityArmorStandCreator;
 import com.jodexindustries.donatecase.spigot.api.platform.BukkitOfflinePlayer;
+import com.jodexindustries.donatecase.spigot.folia.FoliaEntities;
+import com.jodexindustries.donatecase.spigot.folia.FoliaScheduler;
 import com.jodexindustries.donatecase.spigot.hook.packetevents.PacketEventsSupportImpl;
 import com.jodexindustries.donatecase.spigot.hook.papi.PAPISupport;
 import com.jodexindustries.donatecase.spigot.listener.EventListener;
@@ -33,6 +38,7 @@ import com.jodexindustries.donatecase.spigot.tools.Metrics;
 import com.jodexindustries.donatecase.spigot.tools.ToolsImpl;
 import lombok.Getter;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.ArmorStand;
@@ -42,17 +48,24 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class BukkitBackend extends BackendPlatform {
 
+    private static final boolean FOLIA = isFolia();
+
     @Getter
     private final BukkitDonateCase plugin;
     private final DonateCase api;
     private final DCTools tools;
-    private final BukkitScheduler scheduler;
+    private final Scheduler scheduler;
+    @Getter
+    private final BiConsumer<Entity, Location> teleporter;
 
     private PAPI papi;
     private MetaUpdater metaUpdater;
@@ -61,8 +74,14 @@ public class BukkitBackend extends BackendPlatform {
     public BukkitBackend(BukkitDonateCase plugin) {
         this.plugin = plugin;
         this.api = new DonateCase(this);
+        if (FOLIA) {
+            this.scheduler = new FoliaScheduler(plugin);
+            this.teleporter = FoliaEntities::teleport;
+        } else {
+            this.scheduler = new BukkitScheduler(this);
+            this.teleporter = Entity::teleport;
+        }
         this.tools = new ToolsImpl(this);
-        this.scheduler = new BukkitScheduler(this);
     }
 
     @Override
@@ -92,10 +111,27 @@ public class BukkitBackend extends BackendPlatform {
         if (packetEventsSupport != null) packetEventsSupport.unload();
         if (metrics != null) metrics.shutdown();
 
-        Bukkit.getWorlds().stream()
-                .flatMap(world -> world.getEntitiesByClass(ArmorStand.class).stream())
-                .filter(stand -> stand.hasMetadata("case"))
-                .forEach(Entity::remove);
+        if (FOLIA) {
+            removeOwnedArmorStands();
+        } else {
+            Bukkit.getWorlds().stream()
+                    .flatMap(world -> world.getEntitiesByClass(ArmorStand.class).stream())
+                    .filter(stand -> stand.hasMetadata("case"))
+                    .forEach(Entity::remove);
+        }
+    }
+
+    private void removeOwnedArmorStands() {
+        List<EntityArmorStandCreator> creators = new ArrayList<>();
+        synchronized (ArmorStandCreator.armorStands) {
+            for (ArmorStandCreator creator : ArmorStandCreator.armorStands.values()) {
+                if (creator instanceof EntityArmorStandCreator) creators.add((EntityArmorStandCreator) creator);
+            }
+        }
+
+        for (EntityArmorStandCreator creator : creators) {
+            scheduler.context(creator.getEntity()).execute(this, creator::remove);
+        }
     }
 
     @Override
@@ -145,7 +181,7 @@ public class BukkitBackend extends BackendPlatform {
 
     @Override
     public void dispatchConsoleCommand(@NotNull String command) {
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+        scheduler.execute(this, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
     }
 
     @Override
@@ -159,7 +195,7 @@ public class BukkitBackend extends BackendPlatform {
     }
 
     @Override
-    public @NotNull BukkitScheduler getScheduler() {
+    public @NotNull Scheduler getScheduler() {
         return scheduler;
     }
 
@@ -339,6 +375,15 @@ public class BukkitBackend extends BackendPlatform {
             } catch (Throwable e) {
                 getLogger().log(Level.WARNING, "Error hooking to packetevents: ", e);
             }
+        }
+    }
+
+    private static boolean isFolia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
         }
     }
 

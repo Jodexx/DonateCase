@@ -16,6 +16,7 @@ dependencies {
     compileOnly("com.github.retrooper:packetevents-spigot:2.13.0")
     implementation(project(":api:spigot-api"))
     implementation(project(":common"))
+    compileOnly(project(":spigot:folia"))
     implementation("com.github.Jodexx:LiteSkullAPI:2.0.0")
 }
 
