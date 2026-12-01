@@ -1,6 +1,8 @@
 # DonateCase
 Powerful plugin for creating donation cases on Minecraft servers. Easy integration, customization support, multilingual features, and expandability to make your server truly unique!
 
+Runs on Spigot, Paper and Folia (Folia 1.21.4 or newer).
+
 ## Documentation
 - [User Guide](https://jodexx.github.io/JodexIndustriesWiki/DonateCase/donatecase-main)
 - [Developer Guide](https://jodexx.github.io/JodexIndustriesWiki/DonateCase/API/install)
