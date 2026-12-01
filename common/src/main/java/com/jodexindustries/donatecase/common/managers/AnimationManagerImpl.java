@@ -8,6 +8,7 @@ import com.jodexindustries.donatecase.api.data.casedefinition.CaseDefinition;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseSettings;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
+import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.api.tools.ProbabilityCollection;
 import com.jodexindustries.donatecase.common.DonateCase;
 import com.jodexindustries.donatecase.api.data.animation.Animation;
@@ -109,6 +110,16 @@ public class AnimationManagerImpl implements AnimationManager {
 
         assert caseAnimation != null;
 
+        Scheduler scheduler;
+        try {
+            scheduler = backend.getScheduler().context(temp);
+        } catch (IllegalArgumentException e) {
+            backend.getLogger().warning("Player " + player.getName() +
+                    " trying to start animation in an unloaded world in case: " + definition.settings().type());
+            animationCompletion.complete(null);
+            return animationCompletion;
+        }
+
         definition.items().items(DCTools.sortItemsByIndex(definition.items().items()));
 
         CaseItem winItem = definition.items().getRandomItem();
@@ -151,29 +162,56 @@ public class AnimationManagerImpl implements AnimationManager {
             activeCase.locked(caseAnimation.isRequireBlock());
             activeCase.keyRemoved(keyRemoved);
 
-            activeCases.put(uuid, activeCase);
-            activeCasesByBlock.computeIfAbsent(temp, k -> new ArrayList<>()).add(uuid);
+            if (!reserve(temp, activeCase)) {
+                backend.getLogger().warning("Player " + player.getName() +
+                        " trying to start animation while another animation is running in case: " + definition.settings().type());
+                animationCompletion.complete(null);
+                return animationCompletion;
+            }
 
-            api.getPlatform().getScheduler().context(temp).run(backend, () -> {
+            scheduler.run(backend, () -> {
                 try {
                     javaAnimation.start();
                     animationCompletion.complete(uuid);
                     api.getEventBus().post(new AnimationStartEvent(activeCase));
                 } catch (Throwable t) {
                     backend.getLogger().log(Level.WARNING, "Error with starting animation " + animation, t);
-                    if (caseAnimation.isRequireBlock()) activeCasesByBlock.remove(temp);
-                    activeCases.remove(uuid);
+                    release(temp, uuid);
                     animationCompletion.complete(null);
                 }
             }, delay);
 
         } catch (Throwable t) {
             backend.getLogger().log(Level.WARNING, "Error with starting animation " + animation, t);
-            if (caseAnimation.isRequireBlock()) activeCasesByBlock.remove(location);
+            release(temp, uuid);
             animationCompletion.complete(null);
         }
 
         return animationCompletion;
+    }
+
+    private boolean reserve(CaseLocation block, ActiveCase activeCase) {
+        boolean[] reserved = new boolean[1];
+        activeCasesByBlock.compute(block, (key, uuids) -> {
+            if (uuids != null && uuids.stream().map(activeCases::get).anyMatch(active -> active != null && active.locked()))
+                return uuids;
+
+            List<UUID> updated = uuids == null ? new ArrayList<>() : new ArrayList<>(uuids);
+            updated.add(activeCase.uuid());
+            activeCases.put(activeCase.uuid(), activeCase);
+            reserved[0] = true;
+            return updated;
+        });
+        return reserved[0];
+    }
+
+    private void release(CaseLocation block, UUID uuid) {
+        activeCases.remove(uuid);
+        activeCasesByBlock.computeIfPresent(block, (key, uuids) -> {
+            List<UUID> updated = new ArrayList<>(uuids);
+            updated.remove(uuid);
+            return updated.isEmpty() ? null : updated;
+        });
     }
 
     @Override
