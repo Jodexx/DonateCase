@@ -36,18 +36,23 @@ public interface Scheduler {
     /**
      * Gets a scheduler whose synchronous tasks run on the thread that owns the given context.
      * <p>
-     * On servers with regionized multithreading (Folia) a {@link CaseLocation} binds tasks to the region
-     * of that location and a {@link DCPlayer} binds them to the player, so the tasks may safely touch
-     * blocks and entities of that context. Platform objects (for example a Bukkit {@code Location}
-     * or {@code Entity}) are accepted as well. A one-shot task bound to a player or an entity that is
-     * removed before the task runs (for example the player left) is executed on the global thread instead,
-     * a repeating one is cancelled.
+     * On servers with regionized multithreading (Folia) the context binds the tasks to the thread that owns it,
+     * so the tasks may safely touch blocks and entities of that context. The accepted types are:
+     * <ul>
+     *     <li>{@link CaseLocation} - the region of the location, its world must be loaded;</li>
+     *     <li>{@link DCPlayer} - the player;</li>
+     *     <li>{@code org.bukkit.Location} - the region of the location, it must have a world;</li>
+     *     <li>{@code org.bukkit.entity.Entity} - the entity.</li>
+     * </ul>
+     * A one-shot task bound to a player or an entity that is removed before the task runs
+     * (for example the player left) is executed on the global thread instead, a repeating one is cancelled.
      * <p>
-     * On servers with a single main thread this scheduler itself is returned.
+     * On servers with a single main thread the context is not checked and this scheduler itself is returned.
      *
      * @param context the location or the player the tasks belong to
      * @return the scheduler bound to the context
-     * @throws IllegalArgumentException if the platform cannot resolve the context
+     * @throws IllegalArgumentException if the context is of another type, the world of a {@link CaseLocation}
+     *                                  is not loaded or a {@code Location} has no world
      * @since 2.1.1.1
      */
     @NotNull
