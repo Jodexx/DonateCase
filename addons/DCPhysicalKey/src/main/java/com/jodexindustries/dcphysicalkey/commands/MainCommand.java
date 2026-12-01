@@ -101,7 +101,9 @@ public class MainCommand implements SubCommandExecutor, SubCommandTabCompleter {
 
         ItemStack key = itemStack.clone();
         DCAPI.getInstance().getPlatform().getScheduler().context(targetPlayer)
-                .execute(addon, () -> targetPlayer.getInventory().addItem(key));
+                .execute(addon, () -> {
+                    if (targetPlayer.isOnline()) targetPlayer.getInventory().addItem(key);
+                });
 
         sender.sendMessage(rc(
                 config.node("messages", "give-key").getString("")

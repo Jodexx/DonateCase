@@ -58,6 +58,7 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
                 DCTools.rc(setPlaceholders(temporary.title())));
 
         load().thenAcceptSync(player, (loaded) -> {
+            if (!isOnline()) return;
             player.openInventory(inventory.getHandle());
             startUpdateTask();
         }).exceptionally(ex -> {
@@ -189,6 +190,11 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
             inventory.setItem(slot, item.material().itemStack());
         }
         return item;
+    }
+
+    private boolean isOnline() {
+        DCPlayer online = platform.getPlayer(player.getName());
+        return online != null && online.getHandler() == player.getHandler();
     }
 
     private String setPlaceholders(@Nullable String text) {

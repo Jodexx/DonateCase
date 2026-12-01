@@ -147,7 +147,9 @@ public class AnimationManagerImpl implements AnimationManager {
             for (CaseGuiWrapper gui : api.getGUIManager().getMap().values()) {
                 if (gui.getLocation().equals(temp)) {
                     DCPlayer viewer = gui.getPlayer();
-                    backend.getScheduler().context(viewer).execute(backend, viewer::closeInventory);
+                    backend.getScheduler().context(viewer).execute(backend, () -> {
+                        if (isOnline(viewer)) viewer.closeInventory();
+                    });
                 }
             }
         }
@@ -231,6 +233,11 @@ public class AnimationManagerImpl implements AnimationManager {
                 backend.getLogger().log(Level.WARNING, "Error with removing armor stand of animation " + animationId, t);
             }
         }
+    }
+
+    private boolean isOnline(DCPlayer player) {
+        DCPlayer online = backend.getPlayer(player.getName());
+        return online != null && online.getHandler() == player.getHandler();
     }
 
     @Override
