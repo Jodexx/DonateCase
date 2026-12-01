@@ -4,7 +4,7 @@ plugins {
 rootProject.name = "DonateCase"
 include(
     "common", "api",
-    ":api:spigot-api", "velocity", "spigot", "spigot:jar",
+    ":api:spigot-api", "velocity", "spigot", "spigot:jar", "spigot:folia",
     "spigot:hook:nexo", "spigot:hook:oraxen", "spigot:hook:customheads",
     "spigot:hook:cmi", "spigot:hook:fancyholograms", "spigot:hook:decentholograms",
     "spigot:hook:holographicdisplays", "spigot:hook:itemsadder", "spigot:hook:headdatabase",
