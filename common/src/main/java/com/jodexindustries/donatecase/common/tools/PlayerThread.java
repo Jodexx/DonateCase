@@ -17,9 +17,19 @@ public final class PlayerThread {
     private PlayerThread() {
     }
 
-    public static <T> T supplyFromAsync(@NotNull Platform platform, @NotNull DCPlayer player, @NotNull Supplier<T> supplier) {
+    public static boolean isOnline(@NotNull Platform platform, @NotNull DCPlayer player) {
+        DCPlayer online = platform.getPlayer(player.getName());
+        return online != null && online.getHandler() == player.getHandler();
+    }
+
+    public static <T> T supplyFromAsync(@NotNull Platform platform, @NotNull DCPlayer player, @NotNull Supplier<T> supplier, T offline) {
         CompletableFuture<T> future = new CompletableFuture<>();
         platform.getScheduler().context(player).execute(platform, () -> {
+            if (!isOnline(platform, player)) {
+                future.complete(offline);
+                return;
+            }
+
             try {
                 future.complete(supplier.get());
             } catch (Throwable t) {

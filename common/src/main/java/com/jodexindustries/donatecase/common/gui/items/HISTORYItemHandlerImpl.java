@@ -121,8 +121,8 @@ public class HISTORYItemHandlerImpl implements TypedItemHandler {
         Platform platform = DCAPI.getInstance().getPlatform();
         String displayName = DCTools.rt(itemMaterial.displayName(), placeholders);
         List<String> lore = DCTools.rt(itemMaterial.lore(), placeholders);
-        itemMaterial.displayName(PlayerThread.supplyFromAsync(platform, player, () -> platform.getPAPI().setPlaceholders(player, displayName)));
-        itemMaterial.lore(PlayerThread.supplyFromAsync(platform, player, () -> platform.getPAPI().setPlaceholders(player, lore)));
+        itemMaterial.displayName(PlayerThread.supplyFromAsync(platform, player, () -> platform.getPAPI().setPlaceholders(player, displayName), displayName));
+        itemMaterial.lore(PlayerThread.supplyFromAsync(platform, player, () -> platform.getPAPI().setPlaceholders(player, lore), lore));
     }
 
     private Collection<LocalPlaceholder> getPlaceholders(CaseDefinition caseDefinition, CaseData.History data,

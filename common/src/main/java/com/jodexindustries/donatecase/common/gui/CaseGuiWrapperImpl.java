@@ -139,8 +139,8 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
     private void updateMeta(CaseMenu.Item temp) {
         CaseMaterial original = getOriginal(temp.name());
         CaseMaterial material = temp.material();
-        material.displayName(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.displayName())));
-        material.lore(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.lore())));
+        material.displayName(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.displayName()), original.displayName()));
+        material.lore(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.lore()), original.lore()));
         material.updateMeta();
     }
 

@@ -10,6 +10,7 @@ import com.jodexindustries.donatecase.api.platform.DCPlayer;
 import com.jodexindustries.donatecase.api.tools.DCTools;
 import com.jodexindustries.donatecase.common.command.DefaultCommand;
 import com.jodexindustries.donatecase.common.tools.LocalPlaceholder;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -82,8 +83,13 @@ public class OpenCaseCommand extends DefaultCommand {
                 if (animation.isRequireBlock()) {
                     api.getAnimationManager().preEnd(definition, player, definition.items().getRandomItem());
                 } else {
-                    api.getPlatform().getScheduler().context(player).execute(api.getPlatform(),
-                            () -> api.getAnimationManager().start(player, player.getLocation(), definition));
+                    api.getPlatform().getScheduler().context(player).execute(api.getPlatform(), () -> {
+                        if (PlayerThread.isOnline(api.getPlatform(), player)) {
+                            api.getAnimationManager().start(player, player.getLocation(), definition);
+                        } else {
+                            api.getAnimationManager().preEnd(definition, player, definition.items().getRandomItem());
+                        }
+                    });
                 }
             } finally {
                 opening.remove(playerName);

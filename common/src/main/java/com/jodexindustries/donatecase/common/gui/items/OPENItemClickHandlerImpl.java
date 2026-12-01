@@ -12,6 +12,7 @@ import com.jodexindustries.donatecase.api.event.player.OpenCaseEvent;
 import com.jodexindustries.donatecase.api.event.player.PreOpenCaseEvent;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 
 public class OPENItemClickHandlerImpl implements TypedItemClickHandler {
@@ -48,6 +49,8 @@ public class OPENItemClickHandlerImpl implements TypedItemClickHandler {
         if (event.cancelled()) return;
 
         checkKeys(event).thenAcceptSync(player, hasKeys -> {
+            if (!PlayerThread.isOnline(DCAPI.getInstance().getPlatform(), player)) return;
+
             if (hasKeys) {
                 OpenCaseEvent openEvent = new OpenCaseEvent(player, definition, location);
                 DCAPI.getInstance().getEventBus().post(openEvent);

@@ -9,6 +9,7 @@ import com.jodexindustries.donatecase.api.platform.DCPlayer;
 import com.jodexindustries.donatecase.api.platform.Platform;
 import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.api.tools.DCTools;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -107,7 +108,7 @@ public class ActionManagerImpl implements ActionManager {
         Scheduler scheduler = player == null ? platform.getScheduler() : platform.getScheduler().context(player);
         scheduler.run(platform, () -> {
             try {
-                caseAction.get().execute(player, context);
+                caseAction.get().execute(player == null || PlayerThread.isOnline(platform, player) ? player : null, context);
             } catch (ActionException e) {
                 platform.getLogger().log(Level.WARNING, "Error with executing action: " + context, e);
             }
@@ -121,7 +122,8 @@ public class ActionManagerImpl implements ActionManager {
             return;
         }
 
-        platform.getScheduler().context(player).execute(platform, () -> executeAll(player, actions));
+        platform.getScheduler().context(player).execute(platform,
+                () -> executeAll(PlayerThread.isOnline(platform, player) ? player : null, actions));
     }
 
     private void executeAll(@Nullable DCPlayer player, @NotNull List<String> actions) {
