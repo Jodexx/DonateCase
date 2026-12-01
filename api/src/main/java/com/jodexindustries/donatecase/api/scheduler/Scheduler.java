@@ -29,6 +29,15 @@ public interface Scheduler {
 
     void async(Addon addon, Consumer<SchedulerTask> task, long delay, long period);
 
+    /**
+     * Cancels the task by its numeric id.
+     * <p>
+     * Not every platform has numeric task ids: on Folia this method throws
+     * {@link UnsupportedOperationException}, cancel the {@link SchedulerTask} instead.
+     *
+     * @param taskId the id of the task
+     * @throws UnsupportedOperationException if the platform has no numeric task ids
+     */
     void cancel(int taskId);
 
     void shutdown();
