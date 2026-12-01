@@ -47,7 +47,7 @@ public class ShapeAnimation extends BukkitJavaAnimation {
         final Color orangeColor = DCToolsBukkit.fromRGBString(settings.particle.orange.rgb, Color.ORANGE);
         final Color whiteColor = DCToolsBukkit.fromRGBString(settings.particle.white.rgb, Color.WHITE);
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(as, orangeColor, whiteColor), 0L, settings.scroll.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(as, orangeColor, whiteColor), 0L, settings.scroll.period);
     }
 
     private class Task implements Consumer<SchedulerTask> {

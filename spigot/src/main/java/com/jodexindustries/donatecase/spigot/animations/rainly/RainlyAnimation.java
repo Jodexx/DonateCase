@@ -39,7 +39,7 @@ public class RainlyAnimation extends BukkitJavaAnimation {
         as.setSmall(settings.isSmall);
         as.spawn();
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(as), 0L, 2L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(as), 0L, 2L);
     }
 
     private class Task implements Consumer<SchedulerTask> {

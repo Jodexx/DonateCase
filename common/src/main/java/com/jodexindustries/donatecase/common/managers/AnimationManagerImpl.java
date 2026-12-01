@@ -134,7 +134,8 @@ public class AnimationManagerImpl implements AnimationManager {
 
             for (CaseGuiWrapper gui : api.getGUIManager().getMap().values()) {
                 if (gui.getLocation().equals(temp)) {
-                    gui.getPlayer().closeInventory();
+                    DCPlayer viewer = gui.getPlayer();
+                    backend.getScheduler().context(viewer).execute(backend, viewer::closeInventory);
                 }
             }
         }
@@ -153,7 +154,7 @@ public class AnimationManagerImpl implements AnimationManager {
             activeCases.put(uuid, activeCase);
             activeCasesByBlock.computeIfAbsent(temp, k -> new ArrayList<>()).add(uuid);
 
-            api.getPlatform().getScheduler().run(backend, () -> {
+            api.getPlatform().getScheduler().context(temp).run(backend, () -> {
                 try {
                     javaAnimation.start();
                     animationCompletion.complete(uuid);

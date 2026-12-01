@@ -100,7 +100,7 @@ public class SelectAnimation extends BukkitJavaAnimation {
 
         this.task = new Task(asList, origCaseLocation);
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), task, 0L, settings.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), task, 0L, settings.period);
     }
 
     public class Task implements Consumer<SchedulerTask> {
@@ -183,7 +183,7 @@ public class SelectAnimation extends BukkitJavaAnimation {
                 // event
                 if (this.selected) {
                     task.cancel();
-                    api.getPlatform().getScheduler().run(api.getPlatform(), this::end, 40L);
+                    api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), this::end, 40L);
                 }
             }
 

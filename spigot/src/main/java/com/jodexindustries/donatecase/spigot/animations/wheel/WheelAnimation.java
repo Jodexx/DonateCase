@@ -33,7 +33,7 @@ public class WheelAnimation extends BukkitJavaAnimation {
             throw new RuntimeException("Error with parsing animation settings", e);
         }
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(), 0L, 0L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(), 0L, 0L);
     }
 
     private class Task implements Consumer<SchedulerTask> {

@@ -73,7 +73,7 @@ public class PopAnimation extends BukkitJavaAnimation {
             }
         }
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(asList, origCaseLocation), 0L, settings.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(asList, origCaseLocation), 0L, settings.period);
     }
 
 

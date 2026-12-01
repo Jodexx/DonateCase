@@ -41,7 +41,7 @@ public class FireworkAnimation extends BukkitJavaAnimation {
         as.setGravity(false);
         as.spawn();
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(as), 0L, settings.scroll.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(as), 0L, settings.scroll.period);
     }
 
     private class Task implements Consumer<SchedulerTask> {
