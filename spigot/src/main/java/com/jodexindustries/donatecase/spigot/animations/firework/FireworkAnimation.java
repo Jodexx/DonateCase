@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.firework;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.spigot.api.animation.BukkitJavaAnimation;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
@@ -76,8 +77,10 @@ public class FireworkAnimation extends BukkitJavaAnimation {
                 as.setEquipment(settings.itemSlot, getItem().material().itemStack());
                 if (getItem().material().displayName() != null && !getItem().material().displayName().isEmpty())
                     as.setCustomNameVisible(true);
-                as.setCustomName(DCAPI.getInstance().getPlatform().getPAPI().setPlaceholders(getPlayer(), getItem().material().displayName()));
-                as.updateMeta();
+                AnimationPlaceholders.apply(getPlayer(), getLocation(), getItem().material().displayName(), name -> {
+                    as.setCustomName(name);
+                    as.updateMeta();
+                });
                 preEnd();
             }
 

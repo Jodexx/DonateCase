@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.wheel;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseMaterial;
@@ -187,7 +188,7 @@ public class WheelAnimation extends BukkitJavaAnimation {
         as.setVisible(false);
         as.setGravity(false);
         if (settings.armorStandEulerAngle != null) as.setAngle(settings.armorStandEulerAngle);
-        as.setCustomName(api.getPlatform().getPAPI().setPlaceholders(getPlayer(), item.material().displayName()));
+        AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), as::setCustomName);
         as.setCustomNameVisible(item.material().displayName() != null && !item.material().displayName().isEmpty());
         as.spawn();
 

@@ -82,7 +82,8 @@ public class OpenCaseCommand extends DefaultCommand {
                 if (animation.isRequireBlock()) {
                     api.getAnimationManager().preEnd(definition, player, definition.items().getRandomItem());
                 } else {
-                    api.getAnimationManager().start(player, player.getLocation(), definition);
+                    api.getPlatform().getScheduler().context(player).execute(api.getPlatform(),
+                            () -> api.getAnimationManager().start(player, player.getLocation(), definition));
                 }
             } finally {
                 opening.remove(playerName);

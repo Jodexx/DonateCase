@@ -116,6 +116,15 @@ public class ActionManagerImpl implements ActionManager {
 
     @Override
     public void execute(@Nullable DCPlayer player, @NotNull List<String> actions) {
+        if (player == null) {
+            executeAll(null, actions);
+            return;
+        }
+
+        platform.getScheduler().context(player).execute(platform, () -> executeAll(player, actions));
+    }
+
+    private void executeAll(@Nullable DCPlayer player, @NotNull List<String> actions) {
         for (String action : actions) {
 
             if(player != null) action = DCTools.rc(api.getPlatform().getPAPI().setPlaceholders(player, action));

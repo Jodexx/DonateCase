@@ -10,8 +10,10 @@ import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseMaterial;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseMenu;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
+import com.jodexindustries.donatecase.api.platform.Platform;
 import com.jodexindustries.donatecase.api.tools.DCTools;
 import com.jodexindustries.donatecase.common.tools.LocalPlaceholder;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.serialize.SerializationException;
@@ -116,8 +118,11 @@ public class HISTORYItemHandlerImpl implements TypedItemHandler {
     private void applyPlaceholders(DCPlayer player, CaseMaterial itemMaterial, CaseData.History data,
                                    CaseItem historyItem, CaseDefinition caseDefinition) {
         Collection<LocalPlaceholder> placeholders = getPlaceholders(caseDefinition, data, historyItem);
-        itemMaterial.displayName(DCAPI.getInstance().getPlatform().getPAPI().setPlaceholders(player, DCTools.rt(itemMaterial.displayName(), placeholders)));
-        itemMaterial.lore(DCAPI.getInstance().getPlatform().getPAPI().setPlaceholders(player, DCTools.rt(itemMaterial.lore(), placeholders)));
+        Platform platform = DCAPI.getInstance().getPlatform();
+        String displayName = DCTools.rt(itemMaterial.displayName(), placeholders);
+        List<String> lore = DCTools.rt(itemMaterial.lore(), placeholders);
+        itemMaterial.displayName(PlayerThread.supplyFromAsync(platform, player, () -> platform.getPAPI().setPlaceholders(player, displayName)));
+        itemMaterial.lore(PlayerThread.supplyFromAsync(platform, player, () -> platform.getPAPI().setPlaceholders(player, lore)));
     }
 
     private Collection<LocalPlaceholder> getPlaceholders(CaseDefinition caseDefinition, CaseData.History data,

@@ -15,6 +15,7 @@ import com.jodexindustries.donatecase.api.platform.Platform;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
 import com.jodexindustries.donatecase.api.tools.DCTools;
 import com.jodexindustries.donatecase.common.command.sub.KeysCommand;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -137,8 +138,8 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
     private void updateMeta(CaseMenu.Item temp) {
         CaseMaterial original = getOriginal(temp.name());
         CaseMaterial material = temp.material();
-        material.displayName(setPlaceholders(original.displayName()));
-        material.lore(setPlaceholders(original.lore()));
+        material.displayName(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.displayName())));
+        material.lore(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.lore())));
         material.updateMeta();
     }
 

@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.futurewheel;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.armorstand.EquipmentSlot;
@@ -204,7 +205,7 @@ public class FutureWheelAnimation extends BukkitJavaAnimation {
             creator.setCustomNameVisible(false);
 
             if (hologram)
-                creator.setCustomName(api.getPlatform().getPAPI().setPlaceholders(getPlayer(), item.material().displayName()));
+                AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), creator::setCustomName);
             creator.setSmall(true);
             creator.spawn();
             creator.updateMeta();

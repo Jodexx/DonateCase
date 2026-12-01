@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.pop;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.animation.Facing;
@@ -174,8 +175,10 @@ public class PopAnimation extends BukkitJavaAnimation {
             win.fst.setEquipment(settings.itemSlot, getItem().material().itemStack());
             if (getItem().material().displayName() != null && !getItem().material().displayName().isEmpty())
                 win.fst.setCustomNameVisible(true);
-            win.fst.setCustomName(api.getPlatform().getPAPI().setPlaceholders(getPlayer(), getItem().material().displayName()));
-            win.fst.updateMeta();
+            AnimationPlaceholders.apply(getPlayer(), getLocation(), getItem().material().displayName(), name -> {
+                win.fst.setCustomName(name);
+                win.fst.updateMeta();
+            });
 
             for (int i = 0; i < 8; i++) {
                 if (i != randomIndex) {
@@ -184,14 +187,13 @@ public class PopAnimation extends BukkitJavaAnimation {
                     CaseItem item = getDefinition().items().getRandomItem();
                     as.setEquipment(settings.itemSlot, item.material().itemStack());
 
-                    String winGroupDisplayName = api.getPlatform().getPAPI().setPlaceholders(getPlayer(),
-                            item.material().displayName());
-
                     if (item.material().displayName() != null && !item.material().displayName().isEmpty()) {
                         as.setCustomNameVisible(true);
                     }
-                    as.setCustomName(winGroupDisplayName);
-                    as.updateMeta();
+                    AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), name -> {
+                        as.setCustomName(name);
+                        as.updateMeta();
+                    });
                 }
             }
         }

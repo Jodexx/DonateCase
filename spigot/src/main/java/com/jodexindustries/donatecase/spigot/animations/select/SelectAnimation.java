@@ -112,7 +112,7 @@ public class SelectAnimation extends BukkitJavaAnimation {
 
         private final World world;
 
-        public boolean canSelect = false;
+        public volatile boolean canSelect = false;
 
         public volatile boolean selected = false;
 

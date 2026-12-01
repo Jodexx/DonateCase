@@ -5,6 +5,7 @@ import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.ActiveCase;
 import com.jodexindustries.donatecase.api.data.animation.Animation;
 import com.jodexindustries.donatecase.api.event.player.ArmorStandCreatorInteractEvent;
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import net.kyori.event.EventSubscriber;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.jetbrains.annotations.Nullable;
@@ -28,11 +29,13 @@ public class SelectAnimationListener implements EventSubscriber<ArmorStandCreato
 
         task.selected = true;
 
-        creator.setEquipment(animation.settings.itemSlot, animation.getItem().material().itemStack());
-        if (animation.getItem().material().displayName() != null && !animation.getItem().material().displayName().isEmpty())
-            creator.setCustomNameVisible(true);
-        creator.setCustomName(api.getPlatform().getPAPI().setPlaceholders(event.player(), animation.getItem().material().displayName()));
-        creator.updateMeta();
+        AnimationPlaceholders.apply(event.player(), animation.getLocation(), animation.getItem().material().displayName(), name -> {
+            creator.setEquipment(animation.settings.itemSlot, animation.getItem().material().itemStack());
+            if (animation.getItem().material().displayName() != null && !animation.getItem().material().displayName().isEmpty())
+                creator.setCustomNameVisible(true);
+            creator.setCustomName(name);
+            creator.updateMeta();
+        });
     }
 
     @Nullable
