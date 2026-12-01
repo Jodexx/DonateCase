@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.shape;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
 import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
@@ -48,7 +49,7 @@ public class ShapeAnimation extends BukkitJavaAnimation {
         final Color orangeColor = DCToolsBukkit.fromRGBString(settings.particle.orange.rgb, Color.ORANGE);
         final Color whiteColor = DCToolsBukkit.fromRGBString(settings.particle.white.rgb, Color.WHITE);
 
-        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(as, orangeColor, whiteColor), 0L, settings.scroll.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task(as, orangeColor, whiteColor)), 0L, settings.scroll.period);
     }
 
     private class Task implements Consumer<SchedulerTask> {

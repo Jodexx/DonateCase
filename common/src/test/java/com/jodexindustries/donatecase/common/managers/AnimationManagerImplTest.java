@@ -1,7 +1,9 @@
 package com.jodexindustries.donatecase.common.managers;
 
 import com.jodexindustries.donatecase.api.data.ActiveCase;
+import com.jodexindustries.donatecase.api.data.casedefinition.CaseDefinition;
 import com.jodexindustries.donatecase.api.data.storage.CaseLocation;
+import com.jodexindustries.donatecase.common.managers.CaseManagerImpl;
 import com.jodexindustries.donatecase.common.DonateCase;
 import com.jodexindustries.donatecase.common.platform.BackendPlatform;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -20,12 +23,16 @@ class AnimationManagerImplTest {
 
     private final CaseLocation block = new CaseLocation("world", 1, 2, 3);
 
+    private DonateCase api;
     private AnimationManagerImpl manager;
 
     @BeforeEach
     void setUp() {
-        DonateCase api = mock(DonateCase.class);
-        when(api.getPlatform()).thenReturn(mock(BackendPlatform.class));
+        api = mock(DonateCase.class);
+        BackendPlatform platform = mock(BackendPlatform.class);
+        when(platform.getLogger()).thenReturn(Logger.getLogger("AnimationManagerImplTest"));
+        when(api.getPlatform()).thenReturn(platform);
+        when(api.getCaseManager()).thenReturn(mock(CaseManagerImpl.class));
         manager = new AnimationManagerImpl(api);
     }
 
@@ -109,5 +116,52 @@ class AnimationManagerImplTest {
 
         assertTrue(manager.activeCases.isEmpty());
         assertNull(manager.activeCasesByBlock.get(block));
+    }
+
+    private ActiveCase activeCaseWithDefinition() {
+        ActiveCase activeCase = new ActiveCase(UUID.randomUUID(), block, null, null, mock(CaseDefinition.class, RETURNS_DEEP_STUBS), null);
+        activeCase.locked(true);
+        return activeCase;
+    }
+
+    @Test
+    void abortReleasesTheCaseEvenWhenEndingFails() {
+        ActiveCase activeCase = activeCase(true);
+        assertTrue(manager.reserve(block, activeCase));
+
+        manager.abort(activeCase.uuid(), new IllegalStateException("tick failed"));
+
+        assertTrue(manager.activeCases.isEmpty());
+        assertNull(manager.activeCasesByBlock.get(block));
+        assertTrue(manager.reserve(block, activeCase(true)));
+    }
+
+    @Test
+    void abortGivesThePrizeOnlyIfTheAnimationHasNotYet() {
+        ActiveCase activeCase = activeCaseWithDefinition();
+        manager.reserve(block, activeCase);
+
+        manager.preEnd(activeCase.uuid());
+        manager.abort(activeCase.uuid(), new IllegalStateException("tick failed"));
+
+        verify(api.getCaseManager(), times(1)).getByType(any());
+    }
+
+    @Test
+    void abortGivesThePrizeWhenTheAnimationFailedBeforeIt() {
+        ActiveCase activeCase = activeCaseWithDefinition();
+        manager.reserve(block, activeCase);
+
+        manager.abort(activeCase.uuid(), new IllegalStateException("tick failed"));
+
+        verify(api.getCaseManager(), times(1)).getByType(any());
+    }
+
+    @Test
+    void abortOfAFinishedAnimationDoesNothing() {
+        manager.abort(UUID.randomUUID(), new IllegalStateException("late failure"));
+
+        verify(api.getCaseManager(), never()).getByType(any());
+        assertTrue(manager.activeCases.isEmpty());
     }
 }

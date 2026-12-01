@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.pop;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
 import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
@@ -74,7 +75,7 @@ public class PopAnimation extends BukkitJavaAnimation {
             }
         }
 
-        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(asList, origCaseLocation), 0L, settings.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task(asList, origCaseLocation)), 0L, settings.period);
     }
 
 

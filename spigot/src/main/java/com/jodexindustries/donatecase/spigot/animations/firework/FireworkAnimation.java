@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.firework;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
 import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.spigot.api.animation.BukkitJavaAnimation;
@@ -42,7 +43,7 @@ public class FireworkAnimation extends BukkitJavaAnimation {
         as.setGravity(false);
         as.spawn();
 
-        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(as), 0L, settings.scroll.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task(as)), 0L, settings.scroll.period);
     }
 
     private class Task implements Consumer<SchedulerTask> {

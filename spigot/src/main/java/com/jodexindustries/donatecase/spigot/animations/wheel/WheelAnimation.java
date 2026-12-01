@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.wheel;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
 import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
@@ -34,7 +35,7 @@ public class WheelAnimation extends BukkitJavaAnimation {
             throw new RuntimeException("Error with parsing animation settings", e);
         }
 
-        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(), 0L, 0L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task()), 0L, 0L);
     }
 
     private class Task implements Consumer<SchedulerTask> {

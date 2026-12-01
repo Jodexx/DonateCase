@@ -37,6 +37,7 @@ public class AnimationManagerImpl implements AnimationManager {
     public final Map<String, CaseAnimation> registeredAnimations = new ConcurrentHashMap<>();
     public final Map<UUID, ActiveCase> activeCases = new ConcurrentHashMap<>();
     public final Map<CaseLocation, List<UUID>> activeCasesByBlock = new ConcurrentHashMap<>();
+    private final Set<UUID> preEnded = ConcurrentHashMap.newKeySet();
 
     private final DonateCase api;
     private final BackendPlatform backend;
@@ -211,6 +212,7 @@ public class AnimationManagerImpl implements AnimationManager {
 
     void release(CaseLocation block, UUID uuid) {
         activeCases.remove(uuid);
+        preEnded.remove(uuid);
         activeCasesByBlock.computeIfPresent(block, (key, uuids) -> {
             List<UUID> updated = new ArrayList<>(uuids);
             updated.remove(uuid);
@@ -235,6 +237,27 @@ public class AnimationManagerImpl implements AnimationManager {
         }
     }
 
+    public void abort(@NotNull UUID uuid, @NotNull Throwable cause) {
+        backend.getLogger().log(Level.WARNING, "Error in animation " + uuid + ", finishing it early", cause);
+        removeArmorStands(uuid);
+
+        ActiveCase activeCase = activeCases.get(uuid);
+        if (activeCase == null) return;
+
+        try {
+            if (!preEnded.contains(uuid)) preEnd(uuid);
+        } catch (Throwable t) {
+            backend.getLogger().log(Level.WARNING, "Error with giving the prize of animation " + uuid, t);
+        }
+
+        try {
+            animationEnd(activeCase);
+        } catch (Throwable t) {
+            backend.getLogger().log(Level.WARNING, "Error with ending animation " + uuid, t);
+            release(activeCase.block(), uuid);
+        }
+    }
+
     private boolean isOnline(DCPlayer player) {
         DCPlayer online = backend.getPlayer(player.getName());
         return online != null && online.getHandler() == player.getHandler();
@@ -247,6 +270,8 @@ public class AnimationManagerImpl implements AnimationManager {
             backend.getLogger().warning("Animation with uuid: " + uuid + " not found!");
             return;
         }
+
+        preEnded.add(uuid);
 
         Optional<CaseDefinition> optional = api.getCaseManager().getByType(activeCase.caseType());
         optional.ifPresent(definition -> preEnd(definition, activeCase.player(), activeCase.winItem()));

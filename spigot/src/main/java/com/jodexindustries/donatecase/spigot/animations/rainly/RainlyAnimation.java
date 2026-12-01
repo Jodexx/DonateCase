@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.rainly;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
 import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
@@ -40,7 +41,7 @@ public class RainlyAnimation extends BukkitJavaAnimation {
         as.setSmall(settings.isSmall);
         as.spawn();
 
-        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), new Task(as), 0L, 2L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task(as)), 0L, 2L);
     }
 
     private class Task implements Consumer<SchedulerTask> {
