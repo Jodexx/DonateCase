@@ -76,6 +76,10 @@ public interface Scheduler {
      * otherwise it is scheduled to run as soon as possible on the owning thread.
      * On servers with a single main thread the task always runs immediately in the calling thread,
      * so the caller is expected to be on the main thread there.
+     * <p>
+     * On Folia nothing runs once the plugin is disabled while the server is stopping, even on a thread
+     * that owns the context: the shutdown thread owns every region, but the world is no longer ticked there
+     * and removing an entity fails. A disabled plugin outside of a stop runs the task only on an owning thread.
      *
      * @param addon the addon that owns the task
      * @param task  the task to execute
