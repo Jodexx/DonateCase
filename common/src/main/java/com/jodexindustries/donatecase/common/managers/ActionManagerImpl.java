@@ -118,18 +118,33 @@ public class ActionManagerImpl implements ActionManager {
     @Override
     public void execute(@Nullable DCPlayer player, @NotNull List<String> actions) {
         if (player == null) {
-            executeAll(null, actions);
+            executeAll(null, null, actions);
             return;
         }
 
-        platform.getScheduler().context(player).execute(platform,
-                () -> executeAll(PlayerThread.isOnline(platform, player) ? player : null, actions));
+        execute(player, actions, true);
     }
 
-    private void executeAll(@Nullable DCPlayer player, @NotNull List<String> actions) {
+    private void execute(@NotNull DCPlayer player, @NotNull List<String> actions, boolean followRejoin) {
+        platform.getScheduler().context(player).execute(platform, () -> {
+            if (PlayerThread.isOnline(platform, player)) {
+                executeAll(player, player, actions);
+                return;
+            }
+
+            DCPlayer rejoined = followRejoin ? platform.getPlayer(player.getName()) : null;
+            if (rejoined != null) {
+                execute(rejoined, actions, false);
+            } else {
+                executeAll(null, player, actions);
+            }
+        });
+    }
+
+    private void executeAll(@Nullable DCPlayer player, @Nullable DCPlayer placeholders, @NotNull List<String> actions) {
         for (String action : actions) {
 
-            if(player != null) action = DCTools.rc(api.getPlatform().getPAPI().setPlaceholders(player, action));
+            if(placeholders != null) action = DCTools.rc(api.getPlatform().getPAPI().setPlaceholders(placeholders, action));
             int cooldown = DCTools.extractCooldown(action);
             action = action.replaceFirst("\\[cooldown:(.*?)]", "");
 
