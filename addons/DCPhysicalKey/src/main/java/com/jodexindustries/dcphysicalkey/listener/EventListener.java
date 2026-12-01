@@ -9,6 +9,8 @@ import com.jodexindustries.donatecase.api.event.player.OpenCaseEvent;
 import com.jodexindustries.donatecase.api.event.player.PreOpenCaseEvent;
 import com.jodexindustries.donatecase.api.event.plugin.DonateCaseReloadEvent;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
+import net.kyori.event.PostOrders;
+import net.kyori.event.method.annotation.PostOrder;
 import net.kyori.event.method.annotation.Subscribe;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -38,6 +40,7 @@ public class EventListener implements Listener, Subscriber {
     }
 
     @Subscribe
+    @PostOrder(PostOrders.LAST)
     public void onCaseInteract(PreOpenCaseEvent event) {
         if (event.cancelled()) return;
 
