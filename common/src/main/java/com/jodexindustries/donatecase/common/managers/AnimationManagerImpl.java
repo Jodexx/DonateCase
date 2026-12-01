@@ -282,8 +282,7 @@ public class AnimationManagerImpl implements AnimationManager {
 
     private void animationEnd(@NotNull ActiveCase activeCase) {
         CaseLocation block = activeCase.block();
-        activeCases.remove(activeCase.uuid());
-        activeCasesByBlock.remove(block);
+        release(block, activeCase.uuid());
 
         DCPlayer player = activeCase.player();
         if (!activeCase.keyRemoved()) api.getCaseKeyManager().remove(activeCase.caseType(), player.getName(), 1);
