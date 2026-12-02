@@ -41,7 +41,9 @@ public abstract class APASC implements ArmorStandCreator {
         this.meta = new ArmorStandMeta(entityId);
         this.equipment = new EntityEquipment(entityId);
         this.location = location;
-        ArmorStandCreator.armorStands.put(entityId, this);
+        synchronized (ArmorStandCreator.armorStands) {
+            ArmorStandCreator.armorStands.put(entityId, this);
+        }
     }
 
     @Override
@@ -213,7 +215,9 @@ public abstract class APASC implements ArmorStandCreator {
 
     @Override
     public void remove() {
-        ArmorStandCreator.armorStands.remove(meta.getEntityId());
+        synchronized (ArmorStandCreator.armorStands) {
+            ArmorStandCreator.armorStands.remove(meta.getEntityId());
+        }
         this.sendPacketToViewers(new WrapperPlayServerDestroyEntities(meta.getEntityId()));
     }
 

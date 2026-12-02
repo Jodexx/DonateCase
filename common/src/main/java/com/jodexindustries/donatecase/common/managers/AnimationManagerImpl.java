@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.common.managers;
 
+import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.ActiveCase;
 import com.jodexindustries.donatecase.api.data.casedata.CaseData;
 import com.jodexindustries.donatecase.api.data.casedata.GiveType;
@@ -8,6 +9,7 @@ import com.jodexindustries.donatecase.api.data.casedefinition.CaseDefinition;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseSettings;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
+import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.api.tools.ProbabilityCollection;
 import com.jodexindustries.donatecase.common.DonateCase;
 import com.jodexindustries.donatecase.api.data.animation.Animation;
@@ -35,6 +37,7 @@ public class AnimationManagerImpl implements AnimationManager {
     public final Map<String, CaseAnimation> registeredAnimations = new ConcurrentHashMap<>();
     public final Map<UUID, ActiveCase> activeCases = new ConcurrentHashMap<>();
     public final Map<CaseLocation, List<UUID>> activeCasesByBlock = new ConcurrentHashMap<>();
+    private final Set<UUID> preEnded = ConcurrentHashMap.newKeySet();
 
     private final DonateCase api;
     private final BackendPlatform backend;
@@ -109,6 +112,16 @@ public class AnimationManagerImpl implements AnimationManager {
 
         assert caseAnimation != null;
 
+        Scheduler scheduler;
+        try {
+            scheduler = backend.getScheduler().context(temp);
+        } catch (IllegalArgumentException e) {
+            backend.getLogger().warning("Player " + player.getName() +
+                    " trying to start animation in an unloaded world in case: " + definition.settings().type());
+            animationCompletion.complete(null);
+            return animationCompletion;
+        }
+
         definition.items().items(DCTools.sortItemsByIndex(definition.items().items()));
 
         CaseItem winItem = definition.items().getRandomItem();
@@ -134,7 +147,10 @@ public class AnimationManagerImpl implements AnimationManager {
 
             for (CaseGuiWrapper gui : api.getGUIManager().getMap().values()) {
                 if (gui.getLocation().equals(temp)) {
-                    gui.getPlayer().closeInventory();
+                    DCPlayer viewer = gui.getPlayer();
+                    backend.getScheduler().context(viewer).execute(backend, () -> {
+                        if (isOnline(viewer)) viewer.closeInventory();
+                    });
                 }
             }
         }
@@ -150,29 +166,101 @@ public class AnimationManagerImpl implements AnimationManager {
             activeCase.locked(caseAnimation.isRequireBlock());
             activeCase.keyRemoved(keyRemoved);
 
-            activeCases.put(uuid, activeCase);
-            activeCasesByBlock.computeIfAbsent(temp, k -> new ArrayList<>()).add(uuid);
+            if (!reserve(temp, activeCase)) {
+                backend.getLogger().warning("Player " + player.getName() +
+                        " trying to start animation while another animation is running in case: " + definition.settings().type());
+                animationCompletion.complete(null);
+                return animationCompletion;
+            }
 
-            api.getPlatform().getScheduler().run(backend, () -> {
+            scheduler.run(backend, () -> {
                 try {
                     javaAnimation.start();
                     animationCompletion.complete(uuid);
                     api.getEventBus().post(new AnimationStartEvent(activeCase));
                 } catch (Throwable t) {
                     backend.getLogger().log(Level.WARNING, "Error with starting animation " + animation, t);
-                    if (caseAnimation.isRequireBlock()) activeCasesByBlock.remove(temp);
-                    activeCases.remove(uuid);
+                    removeArmorStands(uuid);
+                    release(temp, uuid);
                     animationCompletion.complete(null);
                 }
             }, delay);
 
         } catch (Throwable t) {
             backend.getLogger().log(Level.WARNING, "Error with starting animation " + animation, t);
-            if (caseAnimation.isRequireBlock()) activeCasesByBlock.remove(location);
+            release(temp, uuid);
             animationCompletion.complete(null);
         }
 
         return animationCompletion;
+    }
+
+    boolean reserve(CaseLocation block, ActiveCase activeCase) {
+        boolean[] reserved = new boolean[1];
+        activeCasesByBlock.compute(block, (key, uuids) -> {
+            if (uuids != null && uuids.stream().map(activeCases::get).anyMatch(active -> active != null && active.locked()))
+                return uuids;
+
+            List<UUID> updated = uuids == null ? new ArrayList<>() : new ArrayList<>(uuids);
+            updated.add(activeCase.uuid());
+            activeCases.put(activeCase.uuid(), activeCase);
+            reserved[0] = true;
+            return updated;
+        });
+        return reserved[0];
+    }
+
+    void release(CaseLocation block, UUID uuid) {
+        activeCases.remove(uuid);
+        preEnded.remove(uuid);
+        activeCasesByBlock.computeIfPresent(block, (key, uuids) -> {
+            List<UUID> updated = new ArrayList<>(uuids);
+            updated.remove(uuid);
+            return updated.isEmpty() ? null : updated;
+        });
+    }
+
+    private void removeArmorStands(UUID animationId) {
+        List<ArmorStandCreator> stands = new ArrayList<>();
+        synchronized (ArmorStandCreator.armorStands) {
+            for (ArmorStandCreator creator : ArmorStandCreator.armorStands.values()) {
+                if (animationId.equals(creator.getAnimationId())) stands.add(creator);
+            }
+        }
+
+        for (ArmorStandCreator stand : stands) {
+            try {
+                stand.remove();
+            } catch (Throwable t) {
+                backend.getLogger().log(Level.WARNING, "Error with removing armor stand of animation " + animationId, t);
+            }
+        }
+    }
+
+    public void abort(@NotNull UUID uuid, @NotNull Throwable cause) {
+        backend.getLogger().log(Level.WARNING, "Error in animation " + uuid + ", finishing it early", cause);
+        removeArmorStands(uuid);
+
+        ActiveCase activeCase = activeCases.get(uuid);
+        if (activeCase == null) return;
+
+        try {
+            if (!preEnded.contains(uuid)) preEnd(uuid);
+        } catch (Throwable t) {
+            backend.getLogger().log(Level.WARNING, "Error with giving the prize of animation " + uuid, t);
+        }
+
+        try {
+            animationEnd(activeCase);
+        } catch (Throwable t) {
+            backend.getLogger().log(Level.WARNING, "Error with ending animation " + uuid, t);
+            release(activeCase.block(), uuid);
+        }
+    }
+
+    private boolean isOnline(DCPlayer player) {
+        DCPlayer online = backend.getPlayer(player.getName());
+        return online != null && online.getHandler() == player.getHandler();
     }
 
     @Override
@@ -182,6 +270,8 @@ public class AnimationManagerImpl implements AnimationManager {
             backend.getLogger().warning("Animation with uuid: " + uuid + " not found!");
             return;
         }
+
+        preEnded.add(uuid);
 
         Optional<CaseDefinition> optional = api.getCaseManager().getByType(activeCase.caseType());
         optional.ifPresent(definition -> preEnd(definition, activeCase.player(), activeCase.winItem()));
@@ -217,8 +307,7 @@ public class AnimationManagerImpl implements AnimationManager {
 
     private void animationEnd(@NotNull ActiveCase activeCase) {
         CaseLocation block = activeCase.block();
-        activeCases.remove(activeCase.uuid());
-        activeCasesByBlock.remove(block);
+        release(block, activeCase.uuid());
 
         DCPlayer player = activeCase.player();
         if (!activeCase.keyRemoved()) api.getCaseKeyManager().remove(activeCase.caseType(), player.getName(), 1);

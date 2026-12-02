@@ -8,18 +8,27 @@ public class BukkitDonateCase extends JavaPlugin {
 
     @Override
     public void onLoad() {
-        backend = new BukkitBackend(this);
+        try {
+            backend = new BukkitBackend(this);
+        } catch (UnsupportedOperationException e) {
+            getLogger().severe(e.getMessage());
+        }
     }
 
     @Override
     public void onEnable() {
+        if (backend == null) {
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         backend.load();
     }
 
 
     @Override
     public void onDisable() {
-        backend.unload();
+        if (backend != null) backend.unload();
     }
 
 }

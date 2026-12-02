@@ -3,11 +3,11 @@ package com.jodexindustries.donatecase.api.data.hologram;
 import com.jodexindustries.donatecase.api.data.storage.CaseLocation;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public abstract class AbstractHologramDriver implements HologramDriver {
-    protected final Map<CaseLocation, Hologram> holograms = new HashMap<>();
+    protected final Map<CaseLocation, Hologram> holograms = new ConcurrentHashMap<>();
 
     @Override
     public void remove(@NotNull CaseLocation block) {
@@ -19,7 +19,6 @@ public abstract class AbstractHologramDriver implements HologramDriver {
 
     @Override
     public void remove() {
-        for (Hologram hologram : this.holograms.values()) hologram.delete();
-        this.holograms.clear();
+        for (CaseLocation block : this.holograms.keySet()) remove(block);
     }
 }

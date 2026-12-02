@@ -1,5 +1,6 @@
 package com.jodexindustries.donatecase.spigot.animations.select;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.storage.CaseLocation;
@@ -100,7 +101,7 @@ public class SelectAnimation extends BukkitJavaAnimation {
 
         this.task = new Task(asList, origCaseLocation);
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), task, 0L, settings.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, task), 0L, settings.period);
     }
 
     public class Task implements Consumer<SchedulerTask> {
@@ -112,7 +113,7 @@ public class SelectAnimation extends BukkitJavaAnimation {
 
         private final World world;
 
-        public boolean canSelect = false;
+        public volatile boolean canSelect = false;
 
         public volatile boolean selected = false;
 
@@ -183,7 +184,7 @@ public class SelectAnimation extends BukkitJavaAnimation {
                 // event
                 if (this.selected) {
                     task.cancel();
-                    api.getPlatform().getScheduler().run(api.getPlatform(), this::end, 40L);
+                    api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(SelectAnimation.this, this::end), 40L);
                 }
             }
 

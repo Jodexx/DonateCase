@@ -6,6 +6,7 @@ import com.jodexindustries.donatecase.api.tools.PAPI;
 import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -53,6 +54,10 @@ public class PAPISupport implements PAPI {
     private OfflinePlayer getPlayer(@Nullable Object player) {
         if (player == null) return null;
 
-        return player instanceof DCPlayer ? ((OfflinePlayer) ((DCPlayer) player).getHandler()) : ((OfflinePlayer) player);
+        OfflinePlayer handle = (OfflinePlayer) (player instanceof DCPlayer ? ((DCPlayer) player).getHandler() : player);
+        if (!(handle instanceof Player) || ((Player) handle).isOnline()) return handle;
+
+        OfflinePlayer offline = Bukkit.getOfflinePlayer(handle.getUniqueId());
+        return offline instanceof Player ? handle : offline;
     }
 }

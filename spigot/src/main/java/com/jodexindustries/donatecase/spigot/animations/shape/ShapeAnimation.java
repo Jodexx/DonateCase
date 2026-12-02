@@ -1,5 +1,7 @@
 package com.jodexindustries.donatecase.spigot.animations.shape;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
@@ -47,7 +49,7 @@ public class ShapeAnimation extends BukkitJavaAnimation {
         final Color orangeColor = DCToolsBukkit.fromRGBString(settings.particle.orange.rgb, Color.ORANGE);
         final Color whiteColor = DCToolsBukkit.fromRGBString(settings.particle.white.rgb, Color.WHITE);
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(as, orangeColor, whiteColor), 0L, settings.scroll.period);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task(as, orangeColor, whiteColor)), 0L, settings.scroll.period);
     }
 
     private class Task implements Consumer<SchedulerTask> {
@@ -109,13 +111,13 @@ public class ShapeAnimation extends BukkitJavaAnimation {
                     CaseItem item = getDefinition().items().getRandomItem();
                     as.setEquipment(settings.itemSlot, item.material().itemStack());
 
-                    String winGroupDisplayName = api.getPlatform().getPAPI().setPlaceholders(getPlayer(), item.material().displayName());
-
                     if (item.material().displayName() != null && !item.material().displayName().isEmpty()) {
                         as.setCustomNameVisible(true);
                     }
-                    as.setCustomName(winGroupDisplayName);
-                    as.updateMeta();
+                    AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), name -> {
+                        as.setCustomName(name);
+                        as.updateMeta();
+                    });
                 }
 
                 if (sound != null)

@@ -1,5 +1,7 @@
 package com.jodexindustries.donatecase.spigot.animations.futurewheel;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.armorstand.EquipmentSlot;
@@ -34,7 +36,7 @@ public class FutureWheelAnimation extends BukkitJavaAnimation {
             throw new RuntimeException("Error with parsing animation settings", e);
         }
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(), 0L, 0L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task()), 0L, 0L);
     }
 
     public class Task implements Consumer<SchedulerTask> {
@@ -204,7 +206,10 @@ public class FutureWheelAnimation extends BukkitJavaAnimation {
             creator.setCustomNameVisible(false);
 
             if (hologram)
-                creator.setCustomName(api.getPlatform().getPAPI().setPlaceholders(getPlayer(), item.material().displayName()));
+                AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), name -> {
+                    creator.setCustomName(name);
+                    creator.updateMeta();
+                });
             creator.setSmall(true);
             creator.spawn();
             creator.updateMeta();

@@ -6,7 +6,7 @@ plugins {
 }
 
 val platformPaths = setOf(
-    ":spigot",
+    ":spigot", "spigot:folia",
     "spigot:hook:nexo", "spigot:hook:oraxen", "spigot:hook:customheads",
     "spigot:hook:cmi", "spigot:hook:fancyholograms", "spigot:hook:decentholograms",
     "spigot:hook:holographicdisplays", "spigot:hook:itemsadder", "spigot:hook:headdatabase",

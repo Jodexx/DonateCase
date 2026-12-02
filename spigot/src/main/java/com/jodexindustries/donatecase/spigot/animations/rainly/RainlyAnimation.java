@@ -1,5 +1,7 @@
 package com.jodexindustries.donatecase.spigot.animations.rainly;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.armorstand.ArmorStandCreator;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
@@ -39,7 +41,7 @@ public class RainlyAnimation extends BukkitJavaAnimation {
         as.setSmall(settings.isSmall);
         as.spawn();
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(as), 0L, 2L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task(as)), 0L, 2L);
     }
 
     private class Task implements Consumer<SchedulerTask> {
@@ -98,13 +100,12 @@ public class RainlyAnimation extends BukkitJavaAnimation {
         private void handleWinningItem() {
             as.setEquipment(settings.itemSlot, getItem().material().itemStack());
 
-            String winGroupDisplayName = DCAPI.getInstance().getPlatform().getPAPI().setPlaceholders(
-                    getPlayer(), getItem().material().displayName()
-            );
-            getItem().material().displayName(winGroupDisplayName);
+            AnimationPlaceholders.apply(getPlayer(), getLocation(), getItem().material().displayName(), winGroupDisplayName -> {
+                getItem().material().displayName(winGroupDisplayName);
 
-            as.setCustomName(winGroupDisplayName);
-            as.updateMeta();
+                as.setCustomName(winGroupDisplayName);
+                as.updateMeta();
+            });
 
             preEnd();
 
@@ -117,18 +118,17 @@ public class RainlyAnimation extends BukkitJavaAnimation {
 
         private void updateRandomItem() {
             CaseItem item = getDefinition().items().getRandomItem();
-            String itemDisplayName = DCAPI.getInstance().getPlatform().getPAPI().setPlaceholders(
-                    getPlayer(), item.material().displayName()
-            );
-            item.material().displayName(itemDisplayName);
+            AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), itemDisplayName -> {
+                item.material().displayName(itemDisplayName);
 
-            as.setEquipment(settings.itemSlot, item.material().itemStack());
+                as.setEquipment(settings.itemSlot, item.material().itemStack());
 
-            if (item.material().displayName() != null && !item.material().displayName().isEmpty()) {
-                as.setCustomName(item.material().displayName());
-            }
+                if (item.material().displayName() != null && !item.material().displayName().isEmpty()) {
+                    as.setCustomName(item.material().displayName());
+                }
 
-            as.updateMeta();
+                as.updateMeta();
+            });
 
             if (scrollSound != null)
                 world.playSound(bukkitLocation, scrollSound, settings.scroll.volume, settings.scroll.pitch);

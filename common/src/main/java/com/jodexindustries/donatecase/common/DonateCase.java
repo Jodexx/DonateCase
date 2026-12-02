@@ -5,6 +5,7 @@ import com.jodexindustries.donatecase.api.addon.PowerReason;
 import com.jodexindustries.donatecase.api.database.CaseDatabase;
 import com.jodexindustries.donatecase.api.manager.CaseKeyManager;
 import com.jodexindustries.donatecase.api.manager.CaseOpenManager;
+import com.jodexindustries.donatecase.api.platform.DCPlayer;
 import com.jodexindustries.donatecase.common.config.CaseLoader;
 import com.jodexindustries.donatecase.common.config.ConfigManagerImpl;
 import com.jodexindustries.donatecase.common.database.CaseDatabaseImpl;
@@ -101,7 +102,10 @@ public class DonateCase extends DCAPI {
 
         database.close();
 
-        guiManager.getMap().values().forEach(gui -> gui.getPlayer().closeInventory());
+        guiManager.getMap().values().forEach(gui -> {
+            DCPlayer player = gui.getPlayer();
+            platform.getScheduler().context(player).execute(platform, player::closeInventory);
+        });
 
         clear();
         DCAPI.instance = null;

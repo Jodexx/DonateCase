@@ -1,5 +1,7 @@
 package com.jodexindustries.donatecase.spigot.animations.wheel;
 
+import com.jodexindustries.donatecase.spigot.animations.AnimationGuard;
+import com.jodexindustries.donatecase.spigot.animations.AnimationPlaceholders;
 import com.jodexindustries.donatecase.api.DCAPI;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseItem;
 import com.jodexindustries.donatecase.api.data.casedefinition.CaseMaterial;
@@ -33,7 +35,7 @@ public class WheelAnimation extends BukkitJavaAnimation {
             throw new RuntimeException("Error with parsing animation settings", e);
         }
 
-        api.getPlatform().getScheduler().run(api.getPlatform(), new Task(), 0L, 0L);
+        api.getPlatform().getScheduler().context(getLocation()).run(api.getPlatform(), AnimationGuard.guard(this, new Task()), 0L, 0L);
     }
 
     private class Task implements Consumer<SchedulerTask> {
@@ -187,7 +189,10 @@ public class WheelAnimation extends BukkitJavaAnimation {
         as.setVisible(false);
         as.setGravity(false);
         if (settings.armorStandEulerAngle != null) as.setAngle(settings.armorStandEulerAngle);
-        as.setCustomName(api.getPlatform().getPAPI().setPlaceholders(getPlayer(), item.material().displayName()));
+        AnimationPlaceholders.apply(getPlayer(), getLocation(), item.material().displayName(), name -> {
+            as.setCustomName(name);
+            as.updateMeta();
+        });
         as.setCustomNameVisible(item.material().displayName() != null && !item.material().displayName().isEmpty());
         as.spawn();
 

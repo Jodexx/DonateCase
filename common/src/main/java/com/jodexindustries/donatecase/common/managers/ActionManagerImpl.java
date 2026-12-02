@@ -7,7 +7,9 @@ import com.jodexindustries.donatecase.api.data.action.CaseAction;
 import com.jodexindustries.donatecase.api.manager.ActionManager;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
 import com.jodexindustries.donatecase.api.platform.Platform;
+import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.api.tools.DCTools;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -103,9 +105,10 @@ public class ActionManagerImpl implements ActionManager {
         Optional<CaseAction> caseAction = get(temp.get());
         if(!caseAction.isPresent()) return;
 
-        platform.getScheduler().run(platform, () -> {
+        Scheduler scheduler = player == null ? platform.getScheduler() : platform.getScheduler().context(player);
+        scheduler.run(platform, () -> {
             try {
-                caseAction.get().execute(player, context);
+                caseAction.get().execute(player == null || PlayerThread.isOnline(platform, player) ? player : null, context);
             } catch (ActionException e) {
                 platform.getLogger().log(Level.WARNING, "Error with executing action: " + context, e);
             }
@@ -114,9 +117,34 @@ public class ActionManagerImpl implements ActionManager {
 
     @Override
     public void execute(@Nullable DCPlayer player, @NotNull List<String> actions) {
+        if (player == null) {
+            executeAll(null, null, actions);
+            return;
+        }
+
+        execute(player, actions, true);
+    }
+
+    private void execute(@NotNull DCPlayer player, @NotNull List<String> actions, boolean followRejoin) {
+        platform.getScheduler().context(player).execute(platform, () -> {
+            if (PlayerThread.isOnline(platform, player)) {
+                executeAll(player, player, actions);
+                return;
+            }
+
+            DCPlayer rejoined = followRejoin ? platform.getPlayer(player.getName()) : null;
+            if (rejoined != null) {
+                execute(rejoined, actions, false);
+            } else {
+                executeAll(null, player, actions);
+            }
+        });
+    }
+
+    private void executeAll(@Nullable DCPlayer player, @Nullable DCPlayer placeholders, @NotNull List<String> actions) {
         for (String action : actions) {
 
-            if(player != null) action = DCTools.rc(api.getPlatform().getPAPI().setPlaceholders(player, action));
+            if(placeholders != null) action = DCTools.rc(api.getPlatform().getPAPI().setPlaceholders(placeholders, action));
             int cooldown = DCTools.extractCooldown(action);
             action = action.replaceFirst("\\[cooldown:(.*?)]", "");
 

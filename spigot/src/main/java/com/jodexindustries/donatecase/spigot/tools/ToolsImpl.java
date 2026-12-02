@@ -33,7 +33,7 @@ public class ToolsImpl extends DCToolsBukkit {
 
         Plugin plugin = backend.getPlugin();
         this.skullAPI = LiteSkullBuilder.builder()
-                .bukkitScheduler(plugin)
+                .scheduler(task -> backend.getScheduler().run(backend, task))
                 .logger(plugin.getLogger())
                 .cacheExpireAfterWrite(SKULL_CACHE_EXPIRE)
                 .build();
@@ -49,7 +49,7 @@ public class ToolsImpl extends DCToolsBukkit {
         if (backend.getPacketEventsSupport() != null && backend.getPacketEventsSupport().isUsePackets()) {
             return new PacketArmorStandCreator(animationId, location);
         } else {
-            return new EntityArmorStandCreator(animationId, BukkitUtils.toBukkit(location));
+            return new EntityArmorStandCreator(animationId, BukkitUtils.toBukkit(location), backend.getTeleporter());
         }
     }
 

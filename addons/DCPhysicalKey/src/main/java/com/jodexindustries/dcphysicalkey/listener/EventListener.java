@@ -1,10 +1,16 @@
 package com.jodexindustries.dcphysicalkey.listener;
 
 import com.jodexindustries.dcphysicalkey.bootstrap.MainAddon;
+import com.jodexindustries.donatecase.api.DCAPI;
+import com.jodexindustries.donatecase.api.data.casedefinition.CaseDefinition;
+import com.jodexindustries.donatecase.api.data.storage.CaseLocation;
 import com.jodexindustries.donatecase.api.event.Subscriber;
+import com.jodexindustries.donatecase.api.event.player.OpenCaseEvent;
 import com.jodexindustries.donatecase.api.event.player.PreOpenCaseEvent;
 import com.jodexindustries.donatecase.api.event.plugin.DonateCaseReloadEvent;
 import com.jodexindustries.donatecase.api.platform.DCPlayer;
+import net.kyori.event.PostOrders;
+import net.kyori.event.method.annotation.PostOrder;
 import net.kyori.event.method.annotation.Subscribe;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,8 +40,12 @@ public class EventListener implements Listener, Subscriber {
     }
 
     @Subscribe
+    @PostOrder(PostOrders.LAST)
     public void onCaseInteract(PreOpenCaseEvent event) {
+        if (event.cancelled()) return;
+
         DCPlayer dcPlayer = event.player();
+        CaseDefinition definition = event.definition();
 
         Player player = (Player) dcPlayer.getHandler();
 
@@ -48,12 +58,46 @@ public class EventListener implements Listener, Subscriber {
                 if (!container.has(NAMESPACED_KEY, PersistentDataType.STRING)) continue;
 
                 String caseType = container.get(NAMESPACED_KEY, PersistentDataType.STRING);
-                if (event.definition().settings().type().equals(caseType)) {
-                    event.ignoreKeys(true);
+                if (definition.settings().type().equals(caseType)) {
+                    event.cancelled(true);
+
+                    ItemStack key = item.clone();
+                    key.setAmount(1);
                     item.setAmount(item.getAmount() - 1);
+
+                    open(dcPlayer, player, event.block(), definition, key);
                     break;
                 }
             }
+        }
+    }
+
+    private void open(DCPlayer dcPlayer, Player player, CaseLocation block, CaseDefinition definition, ItemStack key) {
+        DCAPI api = DCAPI.getInstance();
+
+        OpenCaseEvent openEvent = new OpenCaseEvent(dcPlayer, definition, block);
+        api.getEventBus().post(openEvent);
+
+        if (openEvent.cancelled()) {
+            refund(player, key);
+            return;
+        }
+
+        api.getAnimationManager()
+                .start(dcPlayer, block, definition, true, definition.settings().cooldownBeforeAnimation())
+                .thenAcceptSync(dcPlayer, uuid -> {
+                    if (uuid == null) refund(player, key);
+                });
+    }
+
+    private void refund(Player player, ItemStack key) {
+        if (!player.isOnline()) {
+            addon.getLogger().warning("Unable to return physical key to offline player " + player.getName());
+            return;
+        }
+
+        for (ItemStack left : player.getInventory().addItem(key).values()) {
+            player.getWorld().dropItem(player.getLocation(), left);
         }
     }
 

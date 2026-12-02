@@ -15,6 +15,7 @@ import com.jodexindustries.donatecase.api.platform.Platform;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
 import com.jodexindustries.donatecase.api.tools.DCTools;
 import com.jodexindustries.donatecase.common.command.sub.KeysCommand;
+import com.jodexindustries.donatecase.common.tools.PlayerThread;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,7 +57,8 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
         this.inventory = platform.getTools().createInventory(this, temporary.size(),
                 DCTools.rc(setPlaceholders(temporary.title())));
 
-        load().thenAcceptSync((loaded) -> {
+        load().thenAcceptSync(player, (loaded) -> {
+            if (!isOnline()) return;
             player.openInventory(inventory.getHandle());
             startUpdateTask();
         }).exceptionally(ex -> {
@@ -102,7 +104,7 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
             }
 
             // All items processed — set them on the main thread to avoid async inventory issues
-            platform.getScheduler().run(platform, () -> {
+            platform.getScheduler().context(player).run(platform, () -> {
                 for (CaseMenu.Item item : processed) {
                     for (Integer slot : item.slots()) {
                         inventory.setItem(slot, item.material().itemStack());
@@ -137,8 +139,8 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
     private void updateMeta(CaseMenu.Item temp) {
         CaseMaterial original = getOriginal(temp.name());
         CaseMaterial material = temp.material();
-        material.displayName(setPlaceholders(original.displayName()));
-        material.lore(setPlaceholders(original.lore()));
+        material.displayName(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.displayName()), original.displayName()));
+        material.lore(PlayerThread.supplyFromAsync(platform, player, () -> setPlaceholders(original.lore()), original.lore()));
         material.updateMeta();
     }
 
@@ -188,6 +190,11 @@ public class CaseGuiWrapperImpl implements CaseGuiWrapper {
             inventory.setItem(slot, item.material().itemStack());
         }
         return item;
+    }
+
+    private boolean isOnline() {
+        DCPlayer online = platform.getPlayer(player.getName());
+        return online != null && online.getHandler() == player.getHandler();
     }
 
     private String setPlaceholders(@Nullable String text) {

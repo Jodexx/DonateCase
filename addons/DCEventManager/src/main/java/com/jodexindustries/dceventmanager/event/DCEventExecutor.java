@@ -46,16 +46,30 @@ public class DCEventExecutor implements EventSubscriber<DCEvent> {
 
         Map<String, Object> parsedPlaceholders = getPlaceholders(event, placeholders);
 
-        for (EventData.Executor executor : data.getExecutors()) {
-            try {
-                DCPlayer player = getPlayer(event, placeholders);
+        DCPlayer player = getPlayer(event, placeholders);
 
-                if (checkConditions(player, executor.getConditions(), parsedPlaceholders)) {
-                    executeActions(event, player, replaceList(executor.getActions(), parsedPlaceholders));
-                }
+        for (EventData.Executor executor : data.getExecutors()) {
+            if (player == null) {
+                execute(event, null, executor, parsedPlaceholders);
+                continue;
+            }
+
+            try {
+                tools.api.getPlatform().getScheduler().context(player).execute(tools.main,
+                        () -> execute(event, player, executor, parsedPlaceholders));
             } catch (Exception e) {
                 tools.main.getLogger().log(Level.WARNING, "Error with executing executor: " + executor.getName(), e);
             }
+        }
+    }
+
+    private void execute(DCEvent event, @Nullable DCPlayer player, EventData.Executor executor, Map<String, Object> parsedPlaceholders) {
+        try {
+            if (checkConditions(player, executor.getConditions(), parsedPlaceholders)) {
+                executeActions(event, player, replaceList(executor.getActions(), parsedPlaceholders));
+            }
+        } catch (Exception e) {
+            tools.main.getLogger().log(Level.WARNING, "Error with executing executor: " + executor.getName(), e);
         }
     }
 

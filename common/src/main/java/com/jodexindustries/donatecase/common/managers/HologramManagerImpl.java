@@ -9,10 +9,12 @@ import com.jodexindustries.donatecase.api.data.storage.CaseLocation;
 import com.jodexindustries.donatecase.api.data.storage.CaseWorld;
 import com.jodexindustries.donatecase.api.manager.HologramManager;
 import com.jodexindustries.donatecase.api.scheduler.DCFuture;
+import com.jodexindustries.donatecase.api.scheduler.Scheduler;
 import com.jodexindustries.donatecase.common.DonateCase;
 import com.jodexindustries.donatecase.common.tools.ReflectionUtils;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -22,10 +24,11 @@ import java.util.logging.Level;
 
 public class HologramManagerImpl implements HologramManager {
 
-    private HologramDriver driver;
+    private volatile HologramDriver driver;
     private boolean driversChecked = false;
 
     private final Map<@NotNull String, @NotNull HologramDriver> drivers = new ConcurrentHashMap<>();
+    private final Map<CaseLocation, HologramDriver> created = new ConcurrentHashMap<>();
     private final DonateCase api;
 
     public HologramManagerImpl(DonateCase api) {
@@ -121,20 +124,44 @@ public class HologramManagerImpl implements HologramManager {
 
     @Override
     public void forceCreate(@NotNull CaseLocation block, CaseSettings.@NotNull Hologram hologram) {
-        try {
-            if (driver != null) driver.forceCreate(block, hologram);
-        } catch (Exception e) {
-            api.getPlatform().getLogger().log(Level.WARNING, "Error with creating hologram: ", e);
-        }
+        HologramDriver driver = this.driver;
+        if (driver == null) return;
+
+        CaseLocation location = block.clone();
+        execute(location, () -> {
+            try {
+                driver.forceCreate(location, hologram);
+                created.put(location, driver);
+            } catch (Exception e) {
+                api.getPlatform().getLogger().log(Level.WARNING, "Error with creating hologram: ", e);
+            }
+        });
     }
 
     @Override
     public void remove(@NotNull CaseLocation block) {
-        if (driver != null) driver.remove(block);
+        CaseLocation location = block.clone();
+        HologramDriver owner = created.remove(location);
+        HologramDriver driver = owner != null ? owner : this.driver;
+        if (driver == null) return;
+
+        execute(location, () -> driver.remove(location));
     }
 
     @Override
     public void remove() {
-        if (driver != null) driver.remove();
+        for (CaseLocation location : new ArrayList<>(created.keySet())) remove(location);
+    }
+
+    private void execute(CaseLocation location, Runnable task) {
+        Scheduler scheduler;
+        try {
+            scheduler = api.getPlatform().getScheduler().context(location);
+        } catch (IllegalArgumentException e) {
+            api.getPlatform().getLogger().warning("Skipped hologram update at " + location + ": " + e.getMessage());
+            return;
+        }
+
+        scheduler.execute(api.getPlatform(), task);
     }
 }

@@ -10,12 +10,12 @@ import net.kyori.event.method.annotation.Subscribe;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Lidded;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class EventListener implements Subscriber {
 
-    private static final Map<CaseLocation, Lidded> openedBlocks = new HashMap<>();
+    private static final Map<CaseLocation, Lidded> openedBlocks = new ConcurrentHashMap<>();
 
     private final MainAddon addon;
 
@@ -29,12 +29,13 @@ public class EventListener implements Subscriber {
 
         if (MainAddon.api.getAnimationManager().getActiveCasesByBlock().containsKey(e.block())) return;
 
-        MainAddon.api.getPlatform().getScheduler().run(addon, () -> openBlock(e.block()), 0L);
+        MainAddon.api.getPlatform().getScheduler().context(e.block()).run(addon, () -> openBlock(e.block()), 0L);
     }
 
     @Subscribe
     public void onAnimationEnd(AnimationEndEvent e) {
-        closeBlock(e.activeCase().block());
+        CaseLocation block = e.activeCase().block();
+        MainAddon.api.getPlatform().getScheduler().context(block).execute(addon, () -> closeBlock(block));
     }
 
     @Subscribe
